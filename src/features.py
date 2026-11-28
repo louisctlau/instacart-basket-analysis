@@ -16,6 +16,13 @@ Features (all computed from PRIOR orders only — no leakage into the target):
 Usage:
     from src.features import build_feature_frame
     df = build_feature_frame("data/warehouse.duckdb")
+
+Frame: only users WITH a train order (eval_set='train'). Test users are
+excluded on purpose — their train-order labels are unknown, not zero.
+Including them as all-negative rows was the Oct 7 run's error (13.3M
+rows, positive rate 0.0623, LightGBM AUC 0.8170); the clean frame is
+131,209 users, 8,474,661 rows, positive rate 0.0978. Product features
+are still computed on the full warehouse, as in scripts/train_model.py.
 """
 from pathlib import Path
 
@@ -36,15 +43,19 @@ def build_feature_frame(db_path: str | Path = DB) -> pd.DataFrame:
     ).df()
 
     # ---- user features ----------------------------------------------------
+    # Users with a train order only (see module docstring): test users'
+    # labels are unknown, not zero.
+    train_users = """user_id IN (SELECT DISTINCT user_id FROM orders
+                                WHERE eval_set = 'train')"""
     users = con.execute(
-        """WITH u AS (
+        f"""WITH u AS (
              SELECT o.user_id,
                     COUNT(DISTINCT o.order_id) AS n_orders,
                     AVG(o.days_since_prior_order) AS avg_days_between,
                     SUM(op.reordered) * 1.0 / COUNT(*) AS user_reorder_ratio
              FROM orders o
              JOIN order_products__prior op ON op.order_id = o.order_id
-             WHERE o.eval_set = 'prior'
+             WHERE o.eval_set = 'prior' AND o.{train_users}
              GROUP BY 1
            ),
            basket AS (
@@ -53,7 +64,7 @@ def build_feature_frame(db_path: str | Path = DB) -> pd.DataFrame:
              JOIN (SELECT order_id, COUNT(*) AS cnt
                    FROM order_products__prior GROUP BY 1) c
                ON c.order_id = o.order_id
-             WHERE o.eval_set = 'prior'
+             WHERE o.eval_set = 'prior' AND o.{train_users}
              GROUP BY 1
            )
            SELECT u.*, b.avg_basket_size
@@ -73,7 +84,7 @@ def build_feature_frame(db_path: str | Path = DB) -> pd.DataFrame:
 
     # ---- user x product features ------------------------------------------
     uxp = con.execute(
-        """WITH ranked AS (
+        f"""WITH ranked AS (
              SELECT o.user_id, op.product_id, op.reordered,
                     op.add_to_cart_order, o.order_number,
                     ROW_NUMBER() OVER (
@@ -83,6 +94,7 @@ def build_feature_frame(db_path: str | Path = DB) -> pd.DataFrame:
                         PARTITION BY o.user_id) AS user_max_n
              FROM order_products__prior op
              JOIN orders o ON o.order_id = op.order_id
+             WHERE o.{train_users}
            )
            SELECT user_id, product_id,
                   COUNT(*) AS uxp_n_bought,
