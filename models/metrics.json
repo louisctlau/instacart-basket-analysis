@@ -1,0 +1,110 @@
+{
+  "trained_at_utc": "2026-11-28T21:04:11Z",
+  "model_file": "models/reorder_lgbm.txt",
+  "grain": "one row per (user_id, product_id) bought >=1x in prior orders",
+  "target": "1 if product in user's train order else 0",
+  "frame": {
+    "method": "full frame \u2014 all users with a train order",
+    "n_users": 131209,
+    "n_users_train": 104967,
+    "n_users_valid": 26242,
+    "n_rows_train": 6768221,
+    "n_rows_valid": 1706440,
+    "positive_rate_train": 0.0978,
+    "positive_rate_valid": 0.0978
+  },
+  "features": [
+    "n_orders",
+    "avg_days_between",
+    "user_reorder_ratio",
+    "avg_basket_size",
+    "n_buyers",
+    "prod_reorder_rate",
+    "prod_avg_cart_pos",
+    "uxp_n_bought",
+    "uxp_n_reordered",
+    "uxp_reorder_ratio",
+    "uxp_avg_cart_pos",
+    "orders_since_last",
+    "uxp_order_rate"
+  ],
+  "impute_medians": {
+    "n_orders": 18.0,
+    "avg_days_between": 11.7675,
+    "user_reorder_ratio": 0.5185,
+    "avg_basket_size": 11.5294,
+    "n_buyers": 1918.0,
+    "prod_reorder_rate": 0.5598,
+    "prod_avg_cart_pos": 8.9326,
+    "uxp_n_bought": 1.0,
+    "uxp_n_reordered": 0.0,
+    "uxp_reorder_ratio": 0.0,
+    "uxp_avg_cart_pos": 7.5,
+    "orders_since_last": 4.0,
+    "uxp_order_rate": 0.0952
+  },
+  "logreg_baseline": {
+    "logloss": 0.2532,
+    "auc": 0.8232,
+    "f1": 0.2332
+  },
+  "lightgbm": {
+    "logloss": 0.2477,
+    "auc": 0.8303,
+    "f1": 0.2569,
+    "best_iteration": 530,
+    "params": {
+      "objective": "binary",
+      "metric": "binary_logloss",
+      "learning_rate": 0.05,
+      "num_leaves": 64,
+      "feature_fraction": 0.8,
+      "bagging_fraction": 0.8,
+      "bagging_freq": 1,
+      "verbosity": -1,
+      "seed": 42
+    }
+  },
+  "top_features_gain": [
+    {
+      "feature": "orders_since_last",
+      "gain": 3516795
+    },
+    {
+      "feature": "uxp_order_rate",
+      "gain": 2605900
+    },
+    {
+      "feature": "uxp_n_bought",
+      "gain": 891598
+    },
+    {
+      "feature": "prod_reorder_rate",
+      "gain": 445599
+    },
+    {
+      "feature": "user_reorder_ratio",
+      "gain": 220823
+    },
+    {
+      "feature": "uxp_n_reordered",
+      "gain": 215987
+    },
+    {
+      "feature": "n_orders",
+      "gain": 132397
+    },
+    {
+      "feature": "n_buyers",
+      "gain": 124086
+    },
+    {
+      "feature": "avg_days_between",
+      "gain": 79604
+    },
+    {
+      "feature": "prod_avg_cart_pos",
+      "gain": 71878
+    }
+  ]
+}
